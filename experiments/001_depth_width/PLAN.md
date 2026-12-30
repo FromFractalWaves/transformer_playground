@@ -16,9 +16,9 @@ Before expanding beyond B2, verify the tests pass, training loss falls on a tiny
 
 ## 1. Build a local baseline
 
-- [ ] Create a project virtual environment and pyproject.toml. Use PyTorch, Hugging Face datasets, NumPy, Matplotlib and pytest. Lock the working environment and record the PyTorch build, device and precision.
-- [ ] Keep reusable data, model and training code in src/transformer_playground/. Keep configs, sweep generation and analysis in experiments/001_depth_width/. Ignore generated data, run logs and checkpoints in Git.
-- [ ] Make a CPU smoke test using a tiny local text fixture. It should run offline. Target the NVIDIA GeForce RTX 5080 Laptop GPU for training. Match the verified PyTorch 2.11.0+cu128 build in the project environment and check CUDA access there before the pilot.
+- [x] Create a project virtual environment and pyproject.toml. Use PyTorch, Hugging Face datasets, NumPy, Matplotlib and pytest. Lock the working environment and record the PyTorch build, device and precision.
+- [x] Keep reusable data, model and training code in src/transformer_playground/. Keep configs, sweep generation and analysis in experiments/001_depth_width/. Ignore generated data, run logs and checkpoints in Git.
+- [x] Make a CPU smoke test using a tiny local text fixture. It should run offline. Target the NVIDIA GeForce RTX 5080 Laptop GPU for training. Match the verified PyTorch 2.11.0+cu128 build in the project environment and check CUDA access there before the pilot.
 
 ## 2. Freeze the inputs
 

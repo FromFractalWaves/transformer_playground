@@ -9,3 +9,7 @@ venv/
 data/
 checkpoints/
 AGENT.md
+runs/
+.pytest_cache/
+*.egg-info/
+build/
