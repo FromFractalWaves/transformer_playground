@@ -178,7 +178,8 @@ def train(c: Config, streams, manifest, output: Path, stop: int, resume: Path | 
             tokens = step * c.batch * c.context
             row.update(tokens=tokens, estimated_flops=tokens * estimated_flops_per_token(c, vocab),
                        train_seconds=train_seconds)
-            if step % c.interval == 0 or step == stop or step in c.milestones:
+            evaluate_now = step % c.interval == 0 or step == stop or step in c.milestones
+            if evaluate_now:
                 row["validation_loss"] = evaluate(model, validation, fixed, c)
                 checkpoint = dict(identity=identity, step=step, model=model.state_dict(),
                                   optimizer=optimizer.state_dict(), sampler=training.rng.bit_generator.state,
@@ -188,9 +189,10 @@ def train(c: Config, streams, manifest, output: Path, stop: int, resume: Path | 
                     checkpoint["cuda_rng"] = torch.cuda.get_rng_state()
                 temporary = output / "latest.tmp"
                 torch.save(checkpoint, temporary)
-                temporary.replace(output / "latest.pt")
-                if step in c.milestones:
-                    # Replacing latest.pt leaves this hard link to the original file intact.
-                    (output / f"step-{step:05d}.pt").hardlink_to(output / "latest.pt")
             row["elapsed_seconds"] = elapsed + clock() - origin
             print(json.dumps(row, allow_nan=False), file=log, flush=True)
+            # Only publish a resume point once its metric row is complete.
+            if evaluate_now:
+                if step in c.milestones:
+                    (output / f"step-{step:05d}.pt").hardlink_to(temporary)
+                temporary.replace(output / "latest.pt")
