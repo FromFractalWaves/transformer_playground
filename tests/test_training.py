@@ -86,3 +86,33 @@ def test_accumulation_matches_full_batch(single_thread):
         update(model, optimizer, windows, starts, c, c.peak_lr)
     for p, q in zip(a.parameters(), b.parameters(), strict=True):
         torch.testing.assert_close(p.grad, q.grad, atol=1e-6, rtol=1e-5)
+
+
+@pytest.mark.parametrize("threshold", [0, -1, float("nan"), float("inf")])
+def test_invalid_clipping(threshold):
+    with pytest.raises(ValueError, match="Clipping"):
+        Config(horizon=100, clip=threshold)
+
+
+def test_clipping_preserves_reported_norm(single_thread):
+    from copy import deepcopy
+
+    from transformer_playground.data import Windows
+    from transformer_playground.model import Decoder
+    from transformer_playground.training import update
+
+    config = Config(horizon=100, device="cpu", context=8, batch=4, microbatch=2)
+    windows = Windows(np.arange(500) % 17, seed=42, context=8)
+    starts = windows.sample_starts(4)
+    model = Decoder(17, n_layers=1, d_model=32)
+    clipped = deepcopy(model)
+    results = []
+    for net, threshold in [(model, None), (clipped, 0.01)]:
+        optimizer = torch.optim.AdamW(net.parameters())
+        results.append(update(net, optimizer, windows, starts,
+                              replace(config, clip=threshold), config.peak_lr))
+    assert results[0] == results[1]
+    assert results[0][1] > 0.01
+    for net, expected in [(model, results[0][1]), (clipped, 0.01)]:
+        norm = torch.linalg.vector_norm(torch.cat([p.grad.flatten() for p in net.parameters()]))
+        assert norm.item() == pytest.approx(expected, rel=1e-5)

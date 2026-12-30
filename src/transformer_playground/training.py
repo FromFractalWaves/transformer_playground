@@ -30,9 +30,11 @@ class Config:
     milestones: tuple[int, ...] = (0, 1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 7500, 10000)
     peak_lr: float = 0.0003
     weight_decay: float = 0.01
-    clip: float = 1.0
+    clip: float | None = 1.0
 
     def __post_init__(self):
+        if self.clip is not None and (not math.isfinite(self.clip) or self.clip <= 0):
+            raise ValueError("Clipping threshold must be positive and finite or None")
         if self.horizon < 2 or min(self.batch, self.microbatch, self.interval,
                                     self.validation_windows, self.context) < 1:
             raise ValueError("Invalid schedule or batch dimensions")
@@ -85,7 +87,11 @@ def update(model, optimizer, windows, starts, c, lr):
         loss = loss_for(model, windows, chunk, c.device) * (len(chunk) / c.batch)
         loss.backward()
         total += loss.detach()
-    norm = torch.nn.utils.clip_grad_norm_(model.parameters(), c.clip, error_if_nonfinite=True)
+    if c.clip is None:
+        gradients = [p.grad for p in model.parameters() if p.grad is not None]
+        norm = torch.nn.utils.get_total_norm(gradients, error_if_nonfinite=True)
+    else:
+        norm = torch.nn.utils.clip_grad_norm_(model.parameters(), c.clip, error_if_nonfinite=True)
     optimizer.step()
     return total.item(), norm.item()
 
