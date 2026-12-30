@@ -46,3 +46,33 @@ Sample training starts uniformly with replacement. For validation, sample
 starts once and reuse them at every evaluation. Each row reads 257 consecutive
 tokens, including any story boundaries. The first 256 are inputs and the last
 256 are next-character targets.
+
+## B2 training
+
+From the repository root, see the available options with
+`.venv/bin/python experiments/001_depth_width/train.py --help`.
+The following commands illustrate a short run and continuation. The horizon
+is an example, and the production budget remains open.
+
+```bash
+.venv/bin/python experiments/001_depth_width/train.py runs/b2-a --horizon 1000 --stop 10
+.venv/bin/python experiments/001_depth_width/train.py runs/b2-b --horizon 1000 --stop 20 --resume runs/b2-a/latest.pt
+```
+
+The stop step is absolute. Keep all other settings unchanged on resume.
+Each segment requires a new directory. It records configuration and fixed
+validation indices in `run.json`, per-update metrics in `metrics.jsonl`, and
+atomically replaces `latest.pt` after each post-update evaluation. For recovery
+after a crash, use parent metrics only through the checkpoint step. Retain
+later records separately. Keep the parent log beside its checkpoint to include
+the checkpoint write duration in resumed elapsed time.
+
+Provisional defaults are float32, AdamW (betas 0.9 and 0.999, epsilon 1e-8,
+weight decay 0.01 on all parameters), global gradient clipping at 1.0 and
+four microbatches of eight sequences. The learning rate peaks at 0.0003 after
+5% of the horizon rounded up, then follows a cosine to zero. Validation uses
+128 fixed windows at step zero, every 100 updates and at the segment end.
+Loss is mean cross-entropy in nats per token. Training time includes sampling,
+transfers and updates. Elapsed time also includes evaluation and checkpoint
+writes, excluding setup and downtime between segments. FLOPs are theoretical
+dense estimates as described in the experiment plan.

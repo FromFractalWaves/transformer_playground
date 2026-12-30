@@ -33,11 +33,11 @@ Before expanding beyond B2, verify the tests pass, training loss falls on a tiny
 
 ## 4. Build the training and measurement loop
 
-- [ ] Start with AdamW, peak learning rate 0.0003, 5% linear warmup and cosine decay. Configure the schedule horizon separately from the run stop step. Use 8,192 tokens per optimizer step. Choose a common microbatch that fits the largest model and use gradient accumulation as needed. Freeze optimizer settings and precision after the pilot.
-- [ ] Score the same fixed validation windows for every run with dropout disabled. Log resolved config, code revision and local changes, all four seeds, dataset identity and hardware per run. Save model, optimizer, scheduler, sampler and RNG states. Test interrupted versus uninterrupted training.
-- [ ] Write JSONL metrics for step, tokens, training loss, pre-clipping gradient norm, learning rate, throughput, cumulative estimated FLOPs and elapsed seconds. Measure validation cross-entropy in nats per token at step zero, fixed intervals and the final step.
-- [ ] Synchronize accelerator timing at measurement boundaries. Record training time including data loading separately from total time including validation and checkpointing. Run timing comparisons on the same idle device.
-- [ ] Estimate training FLOPs per token as 6 × (12 L d² + V d) + 12 L T d for depth L, width d, vocabulary V and context T. This counts dense forward and backward matrix products including the output projection and full-square attention. Keep theoretical FLOPs separate from measured throughput and hardware utilization. Document omitted operations and causal kernel savings.
+- [x] Start with AdamW, peak learning rate 0.0003, 5% linear warmup and cosine decay. Configure the schedule horizon separately from the run stop step. Use 8,192 tokens per optimizer step. Use gradient accumulation with a provisional microbatch of eight sequences.
+- [x] Score the same fixed validation windows for every run with dropout disabled. Log resolved config, code revision and local changes, all four seeds, dataset identity and hardware per run. Save model, optimizer, scheduler, sampler and RNG states. Test interrupted versus uninterrupted training.
+- [x] Write JSONL metrics for step, tokens, training loss, pre-clipping gradient norm, learning rate, throughput, cumulative estimated FLOPs and elapsed seconds. Measure validation cross-entropy in nats per token at step zero, fixed intervals and the final step.
+- [x] Synchronize accelerator timing at measurement boundaries. Record training time including data loading separately from total time including validation and checkpointing. Run timing comparisons on the same idle device.
+- [x] Estimate training FLOPs per token as 6 × (12 L d² + V d) + 12 L T d for depth L, width d, vocabulary V and context T. This counts dense forward and backward matrix products including the output projection and full-square attention. Keep theoretical FLOPs separate from measured throughput and hardware utilization. Document omitted operations and causal kernel savings.
 
 ## 5. Complete the B2 baseline
 
@@ -46,7 +46,7 @@ Before expanding beyond B2, verify the tests pass, training loss falls on a tiny
 ## 6. Pilot and freeze the protocol
 
 - [ ] Generate the nine README configurations and verify parameter counts. Run A1, B2 and C3 for 100 updates each on one seed. Set warmup and cosine decay using a shared provisional production-length horizon. Stop at update 100 without compressing the schedule. Test that pilot learning rates match the first 100 updates of that longer schedule. Check memory, throughput, loss curves, timing and resume behavior. Extend the pilot if needed to choose a meaningful target. Benchmark remaining shapes briefly for a total runtime estimate.
-- [ ] Freeze and record the final schedule including warmup length and decay horizon, common token budget, validation cadence and sample size, target loss, seeds, runtime estimate and failure handling before production. Keep pilot results separate. Restart production from scratch.
+- [ ] Verify a common microbatch fits the largest model. Freeze optimizer settings and precision. Freeze and record the final schedule including warmup length and decay horizon, common token budget, validation cadence and sample size, target loss, seeds, runtime estimate and failure handling before production. Keep pilot results separate. Restart production from scratch.
 
 ## 7. Run the comparisons
 
