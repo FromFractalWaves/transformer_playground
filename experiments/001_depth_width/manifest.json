@@ -1,0 +1,25 @@
+{
+  "source": "roneneldan/TinyStories",
+  "revision": "f54c09fd23315a6f9c86f9dc80f725de7d8f9c64",
+  "characters": "\t\n !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]_`abcdefghijklmnopqrstuvwxyz{|}~\u00a0\u00a1\u00a2\u00a3\u00a4\u00a5\u00a6\u00a7\u00a8\u00a9\u00aa\u00ab\u00ac\u00ad\u00ae\u00af\u00b0\u00b1\u00b2\u00b3\u00b4\u00b5\u00b6\u00b7\u00b8\u00b9\u00ba\u00bb\u00bc\u00bd\u00be\u00bf\u00c2\u00c3\u00c4\u00c5\u00c9\u00ca\u00d1\u00d2\u00e1\u00e2\u00e3\u00e4\u00e5\u00e6\u00e7\u00e8\u00e9\u00ee\u00ef\u00f0\u0152\u0153\u0160\u0161\u0178\u017d\u017e\u0192\u02c6\u02dc\u2013\u2018\u2019\u201a\u201c\u201d\u201e\u2020\u2021\u2022\u2026\u2030\u2039\u203a\u20ac\u2122",
+  "vocab_size": 176,
+  "eos": 0,
+  "unknown": 1,
+  "dtype": "<u2",
+  "splits": {
+    "train": {
+      "stories": 2119719,
+      "tokens": 1902092922,
+      "unknown": 0,
+      "unknown_fraction": 0.0,
+      "sha256": "19205ff7e58b0bac7e2c7a05da0813100217113880bbd3250b2ef5def1a24dcd"
+    },
+    "validation": {
+      "stories": 21990,
+      "tokens": 19212308,
+      "unknown": 0,
+      "unknown_fraction": 0.0,
+      "sha256": "e39fcf27c4fe085f81fab4690140e1c35173d326ce988f1dbf025e0d463f6b91"
+    }
+  }
+}
