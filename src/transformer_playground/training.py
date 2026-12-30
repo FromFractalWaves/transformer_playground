@@ -111,6 +111,8 @@ def train(c: Config, streams, manifest, output: Path, stop: int, resume: Path | 
     """Resume from a completed checkpoint into a new directory, preserving raw logs."""
     if not 1 <= stop <= c.horizon:
         raise ValueError("Stop must be within the schedule horizon")
+    if c.device == "cuda":
+        torch.cuda.reset_peak_memory_stats()
     seeds = Seeds.for_replicate(c.replicate)
     torch.manual_seed(seeds.initialization)
     vocab = manifest["vocab_size"]
@@ -189,6 +191,8 @@ def train(c: Config, streams, manifest, output: Path, stop: int, resume: Path | 
                     checkpoint["cuda_rng"] = torch.cuda.get_rng_state()
                 temporary = output / "latest.tmp"
                 torch.save(checkpoint, temporary)
+            if c.device == "cuda":
+                row["segment_peak_allocated_bytes"] = torch.cuda.max_memory_allocated()
             row["elapsed_seconds"] = elapsed + clock() - origin
             print(json.dumps(row, allow_nan=False), file=log, flush=True)
             # Only publish a resume point once its metric row is complete.
