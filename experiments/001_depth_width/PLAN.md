@@ -1,0 +1,56 @@
+# Experiment 001 implementation plan
+
+The primary question is which architecture reaches a given validation loss with the fewest training tokens. Also compare loss at equal compute and elapsed time. Use the pilot to set a reachable loss target and a training budget before the full sweep. Report runs that never cross the target.
+
+## First milestone
+
+| Commit | Deliverable |
+| --- | --- |
+| 001 | Project environment and package structure |
+| 002 | Character tokenizer and deterministic data pipeline |
+| 003 | B2 transformer implementation and correctness tests |
+| 004 | Training loop, metrics and checkpointing |
+| 005 | First end-to-end B2 run from TinyStories text to a checkpoint and validation-loss plot |
+
+Before expanding beyond B2, verify the tests pass, training loss falls on a tiny batch, validation loss is finite and checkpoint resume reproduces the data sequence and loss trajectory within documented numerical tolerance. Defer activation-space analysis and experimental architectures.
+
+## 1. Build a local baseline
+
+- [ ] Create a project virtual environment and pyproject.toml. Use PyTorch, Hugging Face datasets, NumPy, Matplotlib and pytest. Lock the working environment and record the PyTorch build, device and precision.
+- [ ] Keep reusable data, model and training code in src/transformer_playground/. Keep configs, sweep generation and analysis in experiments/001_depth_width/. Ignore generated data, run logs and checkpoints in Git.
+- [ ] Make a CPU smoke test using a tiny local text fixture. It should run offline. Target the NVIDIA GeForce RTX 5080 Laptop GPU for training. Match the verified PyTorch 2.11.0+cu128 build in the project environment and check CUDA access there before the pilot.
+
+## 2. Freeze the inputs
+
+- [ ] Pin the TinyStories dataset revision and use its train and validation splits. Map each distinct Unicode code point in the training split to one ID in sorted order. Preserve case, punctuation and whitespace. Reserve separate IDs for end-of-story and unknown characters. Save the mapping and reuse it across all runs. Map unseen validation characters to the unknown ID and report their frequency. Test round trips on training text.
+- [ ] Append an end-of-story token, pack continuous token streams and cache token IDs with split checksums and tokenizer metadata. Use 256 input tokens (one character per token except for special tokens) and one shifted target per position.
+- [ ] Use independent random number generators for model initialization, training windows, validation windows and sweep order. Record all four seeds. Derive initialization and training seeds separately from the replicate ID. Fix validation and sweep seeds across the study. For each replicate, give all architectures identical training windows in identical order. Score the same fixed validation windows for every run, with dropout disabled. Test shifts and boundaries. Verify that changing model size or validation frequency leaves sampled training indices unchanged.
+
+## 3. Implement and test one decoder
+
+- [ ] Start with B2, four layers and width 128. Use pre-RMSNorm, causal attention, rotary positions, 32 dimensions per head, a GELU MLP with 4x expansion, tied input/output weights, no biases and zero dropout. Document and share one initialization rule.
+- [ ] Check B2 against `P = Vd + 12Ld² + (2L + 1)d`. Count the tied embedding once, four standard multi-head attention projections and two bias-free MLP projections per block, plus two RMSNorm scales per block and one final RMSNorm scale. Check head counts, finite gradients and output shapes. Changing a future token must leave earlier logits unchanged. Overfit a tiny batch before training on TinyStories.
+
+## 4. Build the training and measurement loop
+
+- [ ] Start with AdamW, peak learning rate 0.0003, 5% linear warmup and cosine decay. Configure the schedule horizon separately from the run stop step. Use 8,192 tokens per optimizer step. Choose a common microbatch that fits the largest model and use gradient accumulation as needed. Freeze optimizer settings and precision after the pilot.
+- [ ] Log resolved config, code revision and local changes, seeds, dataset identity and hardware per run. Save model, optimizer, scheduler, sampler and RNG states. Test interrupted versus uninterrupted training.
+- [ ] Write JSONL metrics for step, tokens, training loss, pre-clipping gradient norm, learning rate, throughput, cumulative estimated FLOPs and elapsed seconds. Measure validation cross-entropy in nats per token at step zero, fixed intervals and the final step.
+- [ ] Synchronize accelerator timing at measurement boundaries. Record training time including data loading separately from total time including validation and checkpointing. Run timing comparisons on the same idle device.
+- [ ] Estimate training FLOPs per token as 6 × (12 L d² + V d) + 12 L T d for depth L, width d, vocabulary V and context T. This counts dense forward and backward matrix products including the output projection and full-square attention. Keep theoretical FLOPs separate from measured throughput and hardware utilization. Document omitted operations and causal kernel savings.
+
+## 5. Complete the B2 baseline
+
+- [ ] Run B2 on the target GPU. Record the command, configuration, data identity, metrics and checkpoint location. Plot validation loss and verify the first milestone criteria before proceeding.
+
+## 6. Pilot and freeze the protocol
+
+- [ ] Generate the nine README configurations and verify parameter counts. Run A1, B2 and C3 for 100 updates each on one seed. Set warmup and cosine decay using a shared provisional production-length horizon. Stop at update 100 without compressing the schedule. Test that pilot learning rates match the first 100 updates of that longer schedule. Check memory, throughput, loss curves, timing and resume behavior. Extend the pilot if needed to choose a meaningful target. Benchmark remaining shapes briefly for a total runtime estimate.
+- [ ] Freeze and record the final schedule including warmup length and decay horizon, common token budget, validation cadence and sample size, target loss, seeds, runtime estimate and failure handling before production. Keep pilot results separate. Restart production from scratch.
+
+## 7. Run the comparisons
+
+- [ ] Stage 1 uses the nine grid cells with seeds 11, 22 and 33 for 27 runs. Randomize execution order within seed. Give each run a unique config and seed identifier. Resume incomplete runs and skip completed ones.
+- [ ] For Stage 2, select depth and width combinations after measuring the character vocabulary size V. Search widths divisible by 32 and integer depths around the original grid for shallower/wider and deeper/narrower matches to B2. With the proposed decoder, count parameters as V d + 12 L d² + (2 L + 1)d. Verify actual counts within 5% of B2 before launching. Reuse B2 if the protocol is identical. This adds six runs.
+- [ ] Compare paired seed results. Report all seed traces and mean with sample standard deviation. Plot loss against steps, tokens, FLOPs and seconds over shared ranges. Steps and tokens are proportional at fixed batch size.
+- [ ] Treat target crossing as interval-censored. Report the preceding evaluation above target and the first observed evaluation at or below target as (previous, observed] in steps, tokens, estimated FLOPs and seconds. Flag runs already at target at step zero. Retain runs without an observed crossing as right-censored at their last evaluation. Report attainment counts alongside final loss and loss decrease per progress interval. Show how the effect of width changes with depth. Discuss shared optimizer settings and small sample size. Update both READMEs with results and links to plots.
