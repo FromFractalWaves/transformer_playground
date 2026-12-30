@@ -8,3 +8,4 @@ venv/
 *.safetensors
 data/
 checkpoints/
+AGENT.md
