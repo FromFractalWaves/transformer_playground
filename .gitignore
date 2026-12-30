@@ -1,0 +1,10 @@
+__pycache__/
+.venv/
+venv/
+.env
+*.pyc
+*.pt
+*.pth
+*.safetensors
+data/
+checkpoints/
