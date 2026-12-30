@@ -1,6 +1,6 @@
 # Experiment 001 implementation plan
 
-The primary question is which architecture reaches a given validation loss with the fewest training tokens. Also compare loss at equal compute and elapsed time. Use the completed pilot to set a reachable loss target and a training budget before the full sweep. Report runs that never cross the target.
+The primary question is which architecture reaches a given validation loss with the fewest training tokens. Also compare loss at equal compute and elapsed time. The [frozen protocol](PROTOCOL.md) sets the primary target at 2.0 nats per token and the budget at 10,000 updates. Report runs that never cross the target.
 
 ## Current roadmap
 
@@ -8,7 +8,7 @@ The learning pilot is complete. The current phase covers training, scheduled val
 
 | Milestone | Work |
 | --- | --- |
-| 009 | Finalize and freeze the training protocol |
+| 009 | Complete · [Training protocol v1](PROTOCOL.md) frozen |
 | 010 | Run Stage 1 after approval and verify saved checkpoints |
 | 011 | Run Stage 2 after approval and verify the complete checkpoint inventory |
 
@@ -66,14 +66,14 @@ Use replicate 11 for 10,000 updates with a matching schedule horizon, 500 warmup
 - [x] Benchmark all nine Stage 1 architectures on the same idle GPU. Use equal warmup and measured update counts, the same precision, execution mode, microbatch and token budget per update. Record median step time, aggregate training tokens per second and peak GPU memory for each shape. Exclude warmup, validation and checkpoint writes from measured training throughput. Measure evaluation and checkpoint overhead separately for elapsed runtime estimates.
 - [x] Run A1, B2 and C3 for 100 updates each on one seed. Set warmup and cosine decay using a shared provisional production-length horizon. Stop at update 100 without compressing the schedule. Test that pilot learning rates match the first 100 updates of that longer schedule. Check memory, throughput, loss curves, timing and resume behavior. [Commit 008](PILOT.md) extended the pilot to 1,000 steps and identified 2.0 nats per token as a candidate target.
 - [x] Benchmark validation overhead at 128, 256, 512 and 1,024 windows. [Commit 007 results](BENCHMARK.md) support 512 for the pilot and a common microbatch of eight.
-- [ ] Save the selected validation starts once with the split checksum and verify identical indices for every production run. Use only these fixed-window scores for learning curves and target crossings.
-- [ ] Freeze optimizer settings and precision. Freeze and record the final schedule including warmup length and decay horizon, common token budget, validation cadence and sample size, target loss, seeds, runtime estimate and failure handling before production. Keep pilot results separate. Restart production from scratch.
+- [x] Save the selected validation starts once with the split checksum and verify identical indices for every production run. Use only these fixed-window scores for learning curves and target crossings.
+- [x] Freeze optimizer settings and precision. Freeze and record the final schedule including warmup length and decay horizon, common token budget, validation cadence and sample size, target loss, seeds, runtime estimate and failure handling before production. Keep pilot results separate. Restart production from scratch.
 
 ## 7. Run the comparisons
 
 - [ ] Stage 1 uses the nine grid cells with seeds 11, 22 and 33 for 27 runs. Randomize execution order within seed. Give each run a unique config and seed identifier. Resume incomplete runs and skip completed ones.
 - [ ] For Stage 2, compare 1 × 256 and 16 × 64 against B2 (4 × 128) as specified in the README. Verify actual counts within 5% of B2 before launching. Reuse the three Stage 1 B2 runs only under an identical protocol. This adds six runs.
-- [ ] Verify the inventory against the frozen schedule for each architecture and replicate, including step zero. Check that every expected checkpoint loads and matches its run and step. Under the proposed schedule, expect 378 Stage 1 checkpoints and 84 additional Stage 2 checkpoints. Count reused B2 checkpoints once.
+- [ ] Verify the inventory against the frozen schedule for each architecture and replicate, including step zero. Check that every expected checkpoint loads and matches its run and step. Under the frozen schedule, expect 378 Stage 1 checkpoints and 84 additional Stage 2 checkpoints. Count reused B2 checkpoints once.
 
 ### Post-training quantitative analysis
 
@@ -83,6 +83,6 @@ Use replicate 11 for 10,000 updates with a matching schedule horizon, 500 warmup
 
 ## 8. Projected training workload
 
-With B2 reused, 33 runs at 10,000 updates each give 330,000 updates and 2,703,360,000 training tokens. The proposed schedule yields 3,531 scheduled validation measurements and 462 preserved checkpoints.
+With B2 reused, 33 runs at 10,000 updates each give 330,000 updates and 2,703,360,000 training tokens. The frozen schedule yields 3,531 scheduled validation measurements and 462 preserved checkpoints.
 
 The 33 final full-split evaluations and [offline text generation](GENERATION.md) are separate post-training tasks. Neither contributes to the training budget or timing.

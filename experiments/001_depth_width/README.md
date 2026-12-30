@@ -87,13 +87,13 @@ Learning efficiency will be evaluated against four measures of training progress
 
 The rate of learning can be approximated by the negative change in validation loss relative to training progress.
 
-The primary comparison is tokens to a validation-loss target selected after the pilot and fixed before production. Report the previous evaluation and first observed crossing. Retain runs that never reach the target as right-censored. Also compare absolute validation loss at equal budgets.
+The primary comparison is tokens to a validation loss at or below 2.0 nats per token, selected after the pilot and fixed in the [training protocol](PROTOCOL.md). Report the previous evaluation and first observed crossing. Retain runs that never reach the target as right-censored. Also compare absolute validation loss at equal budgets.
 
 ### Timing and validation
 
 Benchmark training throughput for all nine Stage 1 architectures. Use A1, B2 and C3 for the extended learning pilot. Keep benchmark and pilot results separate from production.
 
-Report training time including data loading and updates, and total elapsed time including validation and checkpoint writes. Use training time for wall-clock learning curves. Use the same saved validation windows for all production curves, provisionally 512 windows of 256 tokens. Report final full-split loss separately using the [evaluation procedure](PLAN.md#post-training-quantitative-analysis).
+Report training time including data loading and updates, and total elapsed time including validation and checkpoint writes. Use training time for wall-clock learning curves. Use the same saved validation windows for all production curves, 512 windows of 256 tokens. Report final full-split loss separately using the [evaluation procedure](PLAN.md#post-training-quantitative-analysis).
 
 ## Hypotheses
 
@@ -127,7 +127,7 @@ A shared optimizer configuration may favor certain architectures. Additional exp
 
 ## Results
 
-The [B2 baseline](BASELINE.md) and [gradient clipping comparison](CLIPPING.md) informed the provisional settings. The [learning pilot](PILOT.md) compares A1, B2 and C3 on one replicate. The [implementation plan](PLAN.md) tracks the production stages. Production results are pending.
+The [B2 baseline](BASELINE.md) and [gradient clipping comparison](CLIPPING.md) informed the frozen settings. The [learning pilot](PILOT.md) compares A1, B2 and C3 on one replicate. The [implementation plan](PLAN.md) tracks the production stages. Production results are pending.
 
 ## Conclusions
 

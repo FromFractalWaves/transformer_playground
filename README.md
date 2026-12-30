@@ -12,7 +12,7 @@ through small-scale, controlled experiments.
 how fast the model learns."
 
 The [learning pilot](experiments/001_depth_width/PILOT.md) is complete.
-Next, finalize the [training protocol](experiments/001_depth_width/PLAN.md)
-before starting production. Save checkpoints during training. Text generation
+The [training protocol](experiments/001_depth_width/PROTOCOL.md) is frozen.
+Stage 1 awaits approval. Text generation
 is a separate follow-up after both stages have finished and all production
 checkpoints have been saved.

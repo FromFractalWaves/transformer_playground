@@ -1,6 +1,7 @@
 """Preview the experiment order. Training requires an explicit --execute."""
 
 import argparse
+import hashlib
 import json
 import os
 from dataclasses import asdict, replace
@@ -43,11 +44,39 @@ def parameter_count(config, vocab):
     return count
 
 
-def check_stage1(directory, jobs, manifest, stop):
+def check_protocol(stage, jobs, stop):
+    """Check the resolved production settings against the versioned study design."""
+    folder = Path(__file__).parent
+    protocol = json.loads((folder / "protocol.json").read_text())
+    manifest = (folder / "manifest.json").read_bytes()
+    if hashlib.sha256(manifest).hexdigest() != protocol["manifest_sha256"]:
+        raise ValueError("Dataset manifest differs from the frozen protocol")
+    split = json.loads(manifest)["splits"]["validation"]
+    starts = protocol["validation_starts"]
+    common = protocol["config"]
+    if (split["sha256"] != protocol["validation_sha256"]
+            or len(starts) != common["validation_windows"]
+            or any(not 0 <= i < split["tokens"] - common["context"] for i in starts)):
+        raise ValueError("Invalid frozen validation selection")
+    if list(jobs) != protocol["order"][stage] or stop != common["horizon"]:
+        raise ValueError("Job order or stop differs from the frozen protocol")
+    for name, config in jobs.items():
+        model, seed = name.split("-seed")
+        layers, width = protocol["shapes"][model]
+        expected = dict(common, n_layers=layers, d_model=width, replicate=int(seed))
+        if (json.loads(json.dumps(asdict(config))) != expected
+                or asdict(Seeds.for_replicate(int(seed))) != protocol["seeds"][seed]):
+            raise ValueError(f"{name} differs from the frozen protocol")
+    return starts
+
+
+def check_stage1(directory, jobs, manifest, stop, validation_starts):
     """Only reuse B2 when all three production replicates match this protocol."""
     plan = json.loads((directory / "plan.json").read_text())
     if plan["dataset"] != manifest or plan["stop"] != stop or not plan["deterministic"]:
         raise ValueError("Stage 1 protocol differs from Stage 2")
+    if plan["validation_starts"] != validation_starts:
+        raise ValueError("Stage 1 used different validation windows")
     configs = dict(plan["jobs"])
     for seed in (11, 22, 33):
         name = f"B2-seed{seed}"
@@ -73,6 +102,12 @@ def main():
     jobs = build_jobs(args.stage, horizon=args.horizon, microbatch=args.microbatch,
                       validation_windows=args.validation_windows)
     manifest = json.loads(Path(__file__).with_name("manifest.json").read_text())
+    frozen_starts = None
+    if args.stage != "pilot":
+        try:
+            frozen_starts = check_protocol(args.stage, jobs, stop)
+        except ValueError as error:
+            parser.error(str(error))
     output = args.root / args.stage
     print(f"{len(jobs)} runs in {output}, stop {stop}, horizon {args.horizon}, "
           f"validation windows {args.validation_windows}, deterministic FP32")
@@ -85,14 +120,14 @@ def main():
     if not args.execute:
         return
     if args.stage == "stage2":
-        check_stage1(args.root / "stage1", jobs, manifest, stop)
+        check_stage1(args.root / "stage1", jobs, manifest, stop, frozen_starts)
     os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
     torch.use_deterministic_algorithms(True)
     data = Path("data/tinystories")
     if json.loads((data / "manifest.json").read_text()) != manifest:
         raise ValueError("Local dataset differs from the experiment manifest")
     _, streams = load_cache(data)
-    execute(output, jobs, streams, manifest, stop)
+    execute(output, jobs, streams, manifest, stop, expected_starts=frozen_starts)
 
 
 if __name__ == "__main__":

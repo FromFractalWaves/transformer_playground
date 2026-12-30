@@ -95,9 +95,9 @@ allocating GPU weights or creating output directories.
 
 Training requires adding `--execute`. Obtain approval before full sweeps.
 The pilot uses A1, B2 and C3 with replicate 11 and stops after 100 updates.
-The provisional settings use deterministic CUDA FP32, a 10,000-step
+The [frozen production protocol](experiments/001_depth_width/PROTOCOL.md) uses deterministic CUDA FP32, a 10,000-step
 horizon, clipping at 1.0, microbatches of eight and 512 validation windows.
-Use `--help` for overrides. Stage 1 has 27 jobs. Stage 2 adds D1 (1 × 256)
+Training overrides are available for pilots. Production previews and launches reject changes to the frozen settings. Stage 1 has 27 jobs. Stage 2 adds D1 (1 × 256)
 and D2 (16 × 64) for each replicate and checks the Stage 1 B2 results before
 execution. The pilot and earlier baseline cannot substitute for production B2.
 
@@ -111,7 +111,7 @@ An exclusive lock prevents concurrent writers in the same stage. The stage
 plan records the ordered jobs, dataset, validation indices and stop step.
 The runner stops at the first failure. Reissue the same command to skip
 completed jobs and resume from the last published checkpoint. A job without
-a checkpoint starts over. Use a new root to change settings.
+a checkpoint starts over. Use a new root for a pilot with different settings.
 
 Each job retains raw attempts, a status file and any recorded failures.
 The job-level `metrics.jsonl` combines completed portions of attempts without

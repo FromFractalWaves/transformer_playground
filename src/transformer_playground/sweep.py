@@ -47,7 +47,7 @@ def completed_segments(directory, config, manifest, stop, validation_starts):
     return checkpoint, rows
 
 
-def execute(root: Path, jobs, streams, manifest, stop):
+def execute(root: Path, jobs, streams, manifest, stop, *, expected_starts=None):
     """Run serially under an exclusive lock. Retry failures on the next invocation."""
     configs = list(jobs.values())
     if not configs or not 1 <= stop <= min(c.horizon for c in configs):
@@ -61,6 +61,8 @@ def execute(root: Path, jobs, streams, manifest, stop):
     plan = dict(jobs=[(name, asdict(c)) for name, c in jobs.items()], stop=stop,
                 dataset=manifest, deterministic=torch.are_deterministic_algorithms_enabled(),
                 validation_starts=windows.sample_starts(first.validation_windows).tolist())
+    if expected_starts is not None and plan["validation_starts"] != expected_starts:
+        raise ValueError("Computed validation windows differ from the frozen selection")
     root.mkdir(parents=True, exist_ok=True)
     with (root / ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

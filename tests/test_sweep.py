@@ -68,7 +68,7 @@ def test_stage2_requires_matching_b2(tmp_path):
     build = experiment["build_jobs"]
     stage1 = build("stage1", horizon=10000)
     stage2 = build("stage2", horizon=10000)
-    plan = dict(dataset={}, stop=10000, deterministic=True,
+    plan = dict(dataset={}, stop=10000, deterministic=True, validation_starts=[1],
                 jobs=[(name, asdict(c)) for name, c in stage1.items()])
     (tmp_path / "plan.json").write_text(json.dumps(plan))
     for seed in (11, 22, 33):
@@ -76,7 +76,35 @@ def test_stage2_requires_matching_b2(tmp_path):
         directory.mkdir()
         (directory / "status.json").write_text('{"state":"complete"}')
     check = experiment["check_stage1"]
-    check(tmp_path, stage2, {}, 10000)
+    check(tmp_path, stage2, {}, 10000, [1])
+    with pytest.raises(ValueError, match="validation windows"):
+        check(tmp_path, stage2, {}, 10000, [2])
     different = build("stage2", horizon=10000, validation_windows=512)
     with pytest.raises(ValueError, match="compatible"):
-        check(tmp_path, different, {}, 10000)
+        check(tmp_path, different, {}, 10000, [1])
+
+
+@pytest.mark.parametrize("stage", ["stage1", "stage2"])
+def test_frozen_production_protocol(stage):
+    from transformer_playground.data import Windows
+
+    jobs = experiment["build_jobs"](stage, horizon=10000, validation_windows=512)
+    check = experiment["check_protocol"]
+    starts = check(stage, jobs, 10000)
+    assert starts == Windows(range(19212308), 1001, 256).sample_starts(512).tolist()
+    with pytest.raises(ValueError, match="order or stop"):
+        check(stage, jobs, 100)
+    with pytest.raises(ValueError, match="order or stop"):
+        check(stage, dict(reversed(list(jobs.items()))), 10000)
+    name = next(iter(jobs))
+    jobs[name] = replace(jobs[name], clip=2)
+    with pytest.raises(ValueError, match="frozen protocol"):
+        check(stage, jobs, 10000)
+
+
+def test_changed_validation_rejected_before_training(tmp_path):
+    out = tmp_path / "production"
+    with pytest.raises(ValueError, match="frozen selection"):
+        sweep.execute(out, {"job": Config(horizon=100, validation_windows=2)},
+                      {"validation": np.arange(1024)}, {}, 100, expected_starts=[1, 2])
+    assert not out.exists()
