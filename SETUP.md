@@ -62,7 +62,9 @@ is an example, and the production budget remains open.
 The stop step is absolute. Keep all other settings unchanged on resume.
 Each segment requires a new directory. It records configuration and fixed
 validation indices in `run.json`, per-update metrics in `metrics.jsonl`, and
-atomically replaces `latest.pt` after each post-update evaluation. For recovery
+atomically replaces `latest.pt` after each evaluation. Named milestone
+checkpoints are hard links that survive replacement of the latest file. Treat
+all checkpoints as read-only and use a filesystem supporting hard links. For recovery
 after a crash, use parent metrics only through the checkpoint step. Retain
 later records separately. Keep the parent log beside its checkpoint to include
 the checkpoint write duration in resumed elapsed time.
@@ -71,7 +73,10 @@ Provisional defaults are float32, AdamW (betas 0.9 and 0.999, epsilon 1e-8,
 weight decay 0.01 on all parameters), global gradient clipping at 1.0 and
 four microbatches of eight sequences. The learning rate peaks at 0.0003 after
 5% of the horizon rounded up, then follows a cosine to zero. Validation uses
-128 fixed windows at step zero, every 100 updates and at the segment end.
+128 fixed windows every 100 updates, at each milestone and at the segment end.
+The milestones are 0, 1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000,
+7500 and 10000. Checkpoints created before the introduction of milestones
+have a different configuration and cannot be resumed by this version.
 Loss is mean cross-entropy in nats per token. Training time includes sampling,
 transfers and updates. Elapsed time also includes evaluation and checkpoint
 writes, excluding setup and downtime between segments. FLOPs are theoretical

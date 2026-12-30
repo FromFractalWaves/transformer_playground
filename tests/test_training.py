@@ -42,7 +42,10 @@ def test_resume(tmp_path, single_thread, device):
     train(config, streams, manifest, rest, 7, part / "latest.pt")
     reference = rows(full)
     resumed = rows(part) + rows(rest)
-    assert [r["step"] for r in reference if "validation_loss" in r] == [0, 3, 6, 7]
+    assert [r["step"] for r in reference if "validation_loss" in r] == [0, 1, 3, 5, 6, 7]
+    for step in (0, 1, 5):
+        saved = torch.load(full / f"step-{step:05d}.pt", weights_only=True)
+        assert saved["step"] == step
     assert [r["step"] for r in resumed] == list(range(8))
     for a, b in zip(reference, resumed, strict=True):
         for key in ("train_loss", "validation_loss", "lr", "grad_norm"):

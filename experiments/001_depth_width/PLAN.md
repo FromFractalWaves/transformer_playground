@@ -41,7 +41,9 @@ Before expanding beyond B2, verify the tests pass, training loss falls on a tiny
 
 ## 5. Complete the B2 baseline
 
-- [ ] Run B2 on the target GPU. Record the command, configuration, data identity, metrics and checkpoint location. Plot validation loss and verify the first milestone criteria before proceeding.
+Use replicate 11 for 10,000 updates with a matching schedule horizon, 500 warmup steps and 8,192 training tokens per update. Score 128 fixed validation windows every 100 steps and at all preserved checkpoints. Preserve steps 0, 1, 5, 10, 25, 50, 100, 250, 500, 1,000, 2,500, 5,000, 7,500 and 10,000. This gives 107 evaluations. Keep the baseline separate from production.
+
+- [x] Run B2 on the target GPU. See [baseline results](BASELINE.md). Record the command, configuration, data identity, metrics and checkpoint location. Plot validation loss and verify the first milestone criteria before proceeding.
 
 ## 6. Pilot and freeze the protocol
 

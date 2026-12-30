@@ -2,7 +2,10 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
+
+import torch
 
 from transformer_playground.data import load_cache
 from transformer_playground.training import Config, train
@@ -17,7 +20,12 @@ def main():
     parser.add_argument("--interval", type=int, default=100)
     parser.add_argument("--microbatch", type=int, default=8)
     parser.add_argument("--replicate", type=int, default=11)
+    parser.add_argument("--deterministic", action="store_true",
+                        help="Require deterministic PyTorch kernels for replay checks")
     args = parser.parse_args()
+    if args.deterministic:
+        os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
+        torch.use_deterministic_algorithms(True)
     data = Path("data/tinystories")
     manifest = json.loads(Path(__file__).with_name("manifest.json").read_text())
     if json.loads((data / "manifest.json").read_text()) != manifest:

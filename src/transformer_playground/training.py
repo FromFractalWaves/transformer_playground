@@ -27,6 +27,7 @@ class Config:
     microbatch: int = 8
     validation_windows: int = 128
     interval: int = 100
+    milestones: tuple[int, ...] = (0, 1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 7500, 10000)
     peak_lr: float = 0.0003
     weight_decay: float = 0.01
     clip: float = 1.0
@@ -95,6 +96,7 @@ def provenance(device):
 
     return dict(revision=git("rev-parse", "HEAD"), changes=git("status", "--porcelain"),
                 diff=git("diff", "HEAD"), torch=str(torch.__version__),
+                deterministic=torch.are_deterministic_algorithms_enabled(),
                 hardware=torch.cuda.get_device_name() if device == "cuda" else platform.machine(),
                 cuda=torch.version.cuda, precision="float32", python=platform.python_version())
 
@@ -170,17 +172,19 @@ def train(c: Config, streams, manifest, output: Path, stop: int, resume: Path | 
             tokens = step * c.batch * c.context
             row.update(tokens=tokens, estimated_flops=tokens * estimated_flops_per_token(c, vocab),
                        train_seconds=train_seconds)
-            if step % c.interval == 0 or step == stop:
+            if step % c.interval == 0 or step == stop or step in c.milestones:
                 row["validation_loss"] = evaluate(model, validation, fixed, c)
-                if step:
-                    checkpoint = dict(identity=identity, step=step, model=model.state_dict(),
-                                      optimizer=optimizer.state_dict(), sampler=training.rng.bit_generator.state,
-                                      cpu_rng=torch.get_rng_state(), train_seconds=train_seconds,
-                                      elapsed_seconds=elapsed + clock() - origin)
-                    if c.device == "cuda":
-                        checkpoint["cuda_rng"] = torch.cuda.get_rng_state()
-                    temporary = output / "latest.tmp"
-                    torch.save(checkpoint, temporary)
-                    temporary.replace(output / "latest.pt")
+                checkpoint = dict(identity=identity, step=step, model=model.state_dict(),
+                                  optimizer=optimizer.state_dict(), sampler=training.rng.bit_generator.state,
+                                  cpu_rng=torch.get_rng_state(), train_seconds=train_seconds,
+                                  elapsed_seconds=elapsed + clock() - origin)
+                if c.device == "cuda":
+                    checkpoint["cuda_rng"] = torch.cuda.get_rng_state()
+                temporary = output / "latest.tmp"
+                torch.save(checkpoint, temporary)
+                temporary.replace(output / "latest.pt")
+                if step in c.milestones:
+                    # Replacing latest.pt leaves this hard link to the original file intact.
+                    (output / f"step-{step:05d}.pt").hardlink_to(output / "latest.pt")
             row["elapsed_seconds"] = elapsed + clock() - origin
             print(json.dumps(row, allow_nan=False), file=log, flush=True)
