@@ -101,6 +101,11 @@ Use `--help` for overrides. Stage 1 has 27 jobs. Stage 2 adds D1 (1 × 256)
 and D2 (16 × 64) for each replicate and checks the Stage 1 B2 results before
 execution. The pilot and earlier baseline cannot substitute for production B2.
 
+The sweep only trains, validates, records metrics and saves checkpoints.
+Keep all attempt directories across both stages, including earlier attempts
+that hold milestone weights from before a restart. The [text generation plan](experiments/001_depth_width/GENERATION.md)
+is deferred until all production checkpoints have been saved and verified.
+
 Each stage gets its own directory under `runs/001_depth_width/` or `--root`.
 An exclusive lock prevents concurrent writers in the same stage. The stage
 plan records the ordered jobs, dataset, validation indices and stop step.

@@ -1,6 +1,18 @@
 # Experiment 001 implementation plan
 
-The primary question is which architecture reaches a given validation loss with the fewest training tokens. Also compare loss at equal compute and elapsed time. Use the pilot to set a reachable loss target and a training budget before the full sweep. Report runs that never cross the target.
+The primary question is which architecture reaches a given validation loss with the fewest training tokens. Also compare loss at equal compute and elapsed time. Use the completed pilot to set a reachable loss target and a training budget before the full sweep. Report runs that never cross the target.
+
+## Current roadmap
+
+The learning pilot is complete. The current phase covers training, scheduled validation, metric logging and checkpoint saving.
+
+| Milestone | Work |
+| --- | --- |
+| 009 | Finalize and freeze the training protocol |
+| 010 | Run Stage 1 after approval and verify saved checkpoints |
+| 011 | Run Stage 2 after approval and verify the complete checkpoint inventory |
+
+After training, perform the quantitative analysis and final full-split evaluation separately. Defer the entire text generation pipeline, including implementation and tests, until both stages have finished and all production checkpoints are saved and verified.
 
 ## First milestone
 
@@ -55,17 +67,22 @@ Use replicate 11 for 10,000 updates with a matching schedule horizon, 500 warmup
 - [x] Run A1, B2 and C3 for 100 updates each on one seed. Set warmup and cosine decay using a shared provisional production-length horizon. Stop at update 100 without compressing the schedule. Test that pilot learning rates match the first 100 updates of that longer schedule. Check memory, throughput, loss curves, timing and resume behavior. [Commit 008](PILOT.md) extended the pilot to 1,000 steps and identified 2.0 nats per token as a candidate target.
 - [x] Benchmark validation overhead at 128, 256, 512 and 1,024 windows. [Commit 007 results](BENCHMARK.md) support 512 for the pilot and a common microbatch of eight.
 - [ ] Save the selected validation starts once with the split checksum and verify identical indices for every production run. Use only these fixed-window scores for learning curves and target crossings.
-- [ ] Evaluate each final model separately on the full validation stream in evaluation mode without gradients. Starting at index 0, use up to 256 input tokens and their one-token-shifted targets. Advance 256 positions and reset context between blocks. Keep EOS tokens and allow story boundaries within blocks. Score the final short block without padding. Sum token losses and divide by the number of scored targets. For the pinned split, 75,048 full blocks plus 19 final targets cover all 19,212,307 predictable tokens exactly once. Record this score and evaluation duration separately from training and scheduled validation.
-- [ ] Implement and test the offline checkpoint generation procedure from the README on the existing B2 checkpoints.
 - [ ] Freeze optimizer settings and precision. Freeze and record the final schedule including warmup length and decay horizon, common token budget, validation cadence and sample size, target loss, seeds, runtime estimate and failure handling before production. Keep pilot results separate. Restart production from scratch.
 
 ## 7. Run the comparisons
 
 - [ ] Stage 1 uses the nine grid cells with seeds 11, 22 and 33 for 27 runs. Randomize execution order within seed. Give each run a unique config and seed identifier. Resume incomplete runs and skip completed ones.
 - [ ] For Stage 2, compare 1 × 256 and 16 × 64 against B2 (4 × 128) as specified in the README. Verify actual counts within 5% of B2 before launching. Reuse the three Stage 1 B2 runs only under an identical protocol. This adds six runs.
+- [ ] Verify the inventory against the frozen schedule for each architecture and replicate, including step zero. Check that every expected checkpoint loads and matches its run and step. Under the proposed schedule, expect 378 Stage 1 checkpoints and 84 additional Stage 2 checkpoints. Count reused B2 checkpoints once.
+
+### Post-training quantitative analysis
+
+- [ ] Evaluate each final model separately on the full validation stream in evaluation mode without gradients. Starting at index 0, use up to 256 input tokens and their one-token-shifted targets. Advance 256 positions and reset context between blocks. Keep EOS tokens and allow story boundaries within blocks. Score the final short block without padding. Sum token losses and divide by the number of scored targets. For the pinned split, 75,048 full blocks plus 19 final targets cover all 19,212,307 predictable tokens exactly once. Record this score and evaluation duration separately from training and scheduled validation.
 - [ ] Compare paired seed results. Report all seed traces and mean with sample standard deviation. Plot loss against steps, tokens, FLOPs and seconds over shared ranges. Steps and tokens are proportional at fixed batch size.
 - [ ] Treat target crossing as interval-censored. Report the preceding evaluation above target and the first observed evaluation at or below target as (previous, observed] in steps, tokens, estimated FLOPs and seconds. Flag runs already at target at step zero. Retain runs without an observed crossing as right-censored at their last evaluation. Report attainment counts alongside final loss and loss decrease per progress interval. Show how the effect of width changes with depth. Discuss shared optimizer settings and small sample size. Update both READMEs with results and links to plots.
 
-## 8. Projected production workload
+## 8. Projected training workload
 
-With B2 reused, 33 runs at 10,000 updates each give 330,000 updates and 2,703,360,000 training tokens. The proposed schedule yields 3,531 scheduled validation measurements and 462 preserved checkpoints. Count the 33 final full-split evaluations separately. Ten prompts per checkpoint give 4,620 prompt–checkpoint pairs. One greedy and three sampled continuations per pair give 18,480 responses. Generate them offline after training.
+With B2 reused, 33 runs at 10,000 updates each give 330,000 updates and 2,703,360,000 training tokens. The proposed schedule yields 3,531 scheduled validation measurements and 462 preserved checkpoints.
+
+The 33 final full-split evaluations and [offline text generation](GENERATION.md) are separate post-training tasks. Neither contributes to the training budget or timing.
