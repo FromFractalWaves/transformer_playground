@@ -28,8 +28,8 @@ Before expanding beyond B2, verify the tests pass, training loss falls on a tiny
 
 ## 3. Implement and test one decoder
 
-- [ ] Start with B2, four layers and width 128. Use pre-RMSNorm, causal attention, rotary positions, 32 dimensions per head, a GELU MLP with 4x expansion, tied input/output weights, no biases and zero dropout. Document and share one initialization rule.
-- [ ] Check B2 against `P = Vd + 12Ld² + (2L + 1)d`. Count the tied embedding once, four standard multi-head attention projections and two bias-free MLP projections per block, plus two RMSNorm scales per block and one final RMSNorm scale. Check head counts, finite gradients and output shapes. Changing a future token must leave earlier logits unchanged. Overfit a tiny batch before training on TinyStories.
+- [x] Start with B2, four layers and width 128. Use pre-RMSNorm, causal attention, rotary positions, 32 dimensions per head, a GELU MLP with 4x expansion, tied input/output weights, no biases and zero dropout. Initialize embedding and projection weights from a zero-mean normal distribution with standard deviation 0.02 across all architectures. Set RMSNorm gains to one, epsilon to 1e-5 and the rotary base to 10,000.
+- [x] Check B2 against `P = Vd + 12Ld² + (2L + 1)d`. Count the tied embedding once, four standard multi-head attention projections and two bias-free MLP projections per block, plus two RMSNorm scales per block and one final RMSNorm scale. Check head counts, finite gradients and output shapes. Changing a future token must leave earlier logits unchanged. Overfit a tiny batch before training on TinyStories.
 
 ## 4. Build the training and measurement loop
 
