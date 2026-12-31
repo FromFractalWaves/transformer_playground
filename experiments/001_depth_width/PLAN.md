@@ -9,7 +9,7 @@ The learning pilot is complete. The current phase covers training, scheduled val
 | Milestone | Work |
 | --- | --- |
 | 009 | Complete · [Training protocol v1](PROTOCOL.md) frozen |
-| 010 | Run Stage 1 after approval and verify saved checkpoints |
+| 010 | Complete · [Stage 1 verified](stage1/README.md) |
 | 011 | Run Stage 2 after approval and verify the complete checkpoint inventory |
 
 After training, perform the quantitative analysis and final full-split evaluation separately. Defer the entire text generation pipeline, including implementation and tests, until both stages have finished and all production checkpoints are saved and verified.
@@ -71,7 +71,7 @@ Use replicate 11 for 10,000 updates with a matching schedule horizon, 500 warmup
 
 ## 7. Run the comparisons
 
-- [ ] Stage 1 uses the nine grid cells with seeds 11, 22 and 33 for 27 runs. Randomize execution order within seed. Give each run a unique config and seed identifier. Resume incomplete runs and skip completed ones.
+- [x] Stage 1 uses the nine grid cells with seeds 11, 22 and 33 for 27 runs. Randomize execution order within seed. Give each run a unique config and seed identifier. Resume incomplete runs and skip completed ones.
 - [ ] For Stage 2, compare 1 × 256 and 16 × 64 against B2 (4 × 128) as specified in the README. Verify actual counts within 5% of B2 before launching. Reuse the three Stage 1 B2 runs only under an identical protocol. This adds six runs.
 - [ ] Verify the inventory against the frozen schedule for each architecture and replicate, including step zero. Check that every expected checkpoint loads and matches its run and step. Under the frozen schedule, expect 378 Stage 1 checkpoints and 84 additional Stage 2 checkpoints. Count reused B2 checkpoints once.
 

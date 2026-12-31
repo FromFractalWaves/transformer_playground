@@ -127,7 +127,7 @@ A shared optimizer configuration may favor certain architectures. Additional exp
 
 ## Results
 
-The [B2 baseline](BASELINE.md) and [gradient clipping comparison](CLIPPING.md) informed the frozen settings. The [learning pilot](PILOT.md) compares A1, B2 and C3 on one replicate. The [implementation plan](PLAN.md) tracks the production stages. Production results are pending.
+The [B2 baseline](BASELINE.md) and [gradient clipping comparison](CLIPPING.md) informed the frozen settings. The [learning pilot](PILOT.md) compares A1, B2 and C3 on one replicate. The [implementation plan](PLAN.md) tracks the production stages. [Stage 1 training and integrity verification](stage1/README.md) are complete. Stage 2 and comparative analysis are pending.
 
 ## Conclusions
 
