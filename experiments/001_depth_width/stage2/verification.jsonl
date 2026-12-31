@@ -1,0 +1,7 @@
+{"job": "D1-seed11", "attempts": 1, "checkpoints": 14, "updates": 10000, "evaluations": 107, "tokens": 81920000}
+{"job": "D2-seed11", "attempts": 1, "checkpoints": 14, "updates": 10000, "evaluations": 107, "tokens": 81920000}
+{"job": "D1-seed22", "attempts": 1, "checkpoints": 14, "updates": 10000, "evaluations": 107, "tokens": 81920000}
+{"job": "D2-seed22", "attempts": 1, "checkpoints": 14, "updates": 10000, "evaluations": 107, "tokens": 81920000}
+{"job": "D2-seed33", "attempts": 1, "checkpoints": 14, "updates": 10000, "evaluations": 107, "tokens": 81920000}
+{"job": "D1-seed33", "attempts": 1, "checkpoints": 14, "updates": 10000, "evaluations": 107, "tokens": 81920000}
+{"attempts": 6, "checkpoints": 84, "updates": 60000, "evaluations": 642, "tokens": 491520000}

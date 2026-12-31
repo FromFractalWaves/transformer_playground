@@ -117,7 +117,7 @@ Generate the following comparisons:
 
 ### Deferred qualitative analysis
 
-The current phase covers training, scheduled validation, metric logging and checkpoint saving. Preserve the initialization and milestone weights for every production run. Once **both stages** are complete and all checkpoints are saved and verified, use the separate [text generation plan](GENERATION.md) to compare continuations. No prompt generation is required to freeze the training protocol or run either stage.
+Both stages are complete and all initialization and milestone checkpoints are verified. The separate [text generation plan](GENERATION.md) describes a future comparison of continuations.
 
 ## Limitations
 
@@ -127,7 +127,7 @@ A shared optimizer configuration may favor certain architectures. Additional exp
 
 ## Results
 
-The [B2 baseline](BASELINE.md) and [gradient clipping comparison](CLIPPING.md) informed the frozen settings. The [learning pilot](PILOT.md) compares A1, B2 and C3 on one replicate. The [implementation plan](PLAN.md) tracks the production stages. [Stage 1 training and integrity verification](stage1/README.md) are complete. Stage 2 and comparative analysis are pending.
+The [B2 baseline](BASELINE.md) and [gradient clipping comparison](CLIPPING.md) informed the frozen settings. The [learning pilot](PILOT.md) compares A1, B2 and C3 on one replicate. The [implementation plan](PLAN.md) tracks the production stages. [Stage 1 training and integrity verification](stage1/README.md) are complete. [Stage 2 and the full production inventory](stage2/README.md) are verified. Comparative analysis is pending.
 
 ## Conclusions
 

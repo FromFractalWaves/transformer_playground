@@ -13,6 +13,7 @@ how fast the model learns."
 
 The [learning pilot](experiments/001_depth_width/PILOT.md) is complete.
 The [training protocol](experiments/001_depth_width/PROTOCOL.md) is frozen.
-[Stage 1](experiments/001_depth_width/stage1/README.md) is complete and verified. Stage 2 awaits approval. Text generation
-is a separate follow-up after both stages have finished and all production
-checkpoints have been saved.
+[Stage 1](experiments/001_depth_width/stage1/README.md) and
+[Stage 2](experiments/001_depth_width/stage2/README.md) are complete.
+All 33 runs and 462 checkpoints passed verification. Comparative analysis
+and text generation remain separate follow-ups.
