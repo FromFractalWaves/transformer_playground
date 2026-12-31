@@ -13,3 +13,9 @@ runs/
 .pytest_cache/
 *.egg-info/
 build/
+
+# Publish derived Experiment 001 tables while keeping the corpus local.
+!/experiments/001_depth_width/analysis/data/
+/experiments/001_depth_width/analysis/data/*
+!/experiments/001_depth_width/analysis/data/*.csv
+!/experiments/001_depth_width/analysis/data/full_split.jsonl
