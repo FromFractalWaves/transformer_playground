@@ -127,8 +127,14 @@ A shared optimizer configuration may favor certain architectures. Additional exp
 
 ## Results
 
-The [B2 baseline](BASELINE.md) and [gradient clipping comparison](CLIPPING.md) informed the frozen settings. The [learning pilot](PILOT.md) compares A1, B2 and C3 on one replicate. The [implementation plan](PLAN.md) tracks the production stages. [Stage 1 training and integrity verification](stage1/README.md) are complete. [Stage 2 and the full production inventory](stage2/README.md) are verified. Comparative analysis is pending.
+The [B2 baseline](BASELINE.md) and [gradient clipping comparison](CLIPPING.md) informed the frozen settings. The [learning pilot](PILOT.md) compares A1, B2 and C3 on one replicate. The [implementation plan](PLAN.md) tracks the production stages. [Stage 1 training and integrity verification](stage1/README.md) are complete. [Stage 2 and the full production inventory](stage2/README.md) are verified.
+
+[Quantitative report](analysis/RESULTS.md) · [Primary intervals](analysis/figures/primary.pdf) · [Learning curves](analysis/figures/curves.pdf) · [Full results and reproduction](analysis/README.md)
+
+All 33 runs reached 2.0 nats/token. C3 (8 × 256) reached the earliest observed bracket on all three replicates, between 1,638,400 and 2,048,000 training tokens. B3 was in that same bracket for seed 33. A1 had the lowest estimated compute to target. D1 had the lowest mean first-observed training time.
+
+At the 81.92-million-token budget, C3 had the lowest scheduled loss (0.6659 ± 0.0030) and full-split loss (0.6607 ± 0.0026). Values are mean ± sample SD over three training replicates.
 
 ## Conclusions
 
-Pending.
+At fixed depth, every adjacent increase in width produced an earlier interval to 2.0 on every seed. Increasing depth gave an earlier interval in half of the paired comparisons, with the rest unresolved. In the parameter-matched group D1 learned fastest to 2.0, while B2 finished with the lowest loss. These findings concern the tested grid and shared optimization settings.

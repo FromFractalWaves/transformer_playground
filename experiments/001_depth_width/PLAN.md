@@ -11,8 +11,9 @@ Production training and verification are complete. All 462 checkpoints are prese
 | 009 | Complete · [Training protocol v1](PROTOCOL.md) frozen |
 | 010 | Complete · [Stage 1 verified](stage1/README.md) |
 | 011 | Complete · [Stage 2 and full inventory verified](stage2/README.md) |
+| 012 | Complete · [Quantitative analysis and full-split scores](analysis/RESULTS.md) |
 
-After training, perform the quantitative analysis and final full-split evaluation separately. Defer the entire text generation pipeline, including implementation and tests, until both stages have finished and all production checkpoints are saved and verified.
+Quantitative analysis and full-split scoring are complete. Text generation remains separate.
 
 ## First milestone
 
@@ -77,11 +78,11 @@ Use replicate 11 for 10,000 updates with a matching schedule horizon, 500 warmup
 
 ### Post-training quantitative analysis
 
-- [ ] Evaluate each final model separately on the full validation stream in evaluation mode without gradients. Starting at index 0, use up to 256 input tokens and their one-token-shifted targets. Advance 256 positions and reset context between blocks. Keep EOS tokens and allow story boundaries within blocks. Score the final short block without padding. Sum token losses and divide by the number of scored targets. For the pinned split, 75,048 full blocks plus 19 final targets cover all 19,212,307 predictable tokens exactly once. Record this score and evaluation duration separately from training and scheduled validation.
-- [ ] Compare paired seed results. Report all seed traces and mean with sample standard deviation. Plot loss against steps, tokens, FLOPs and seconds over shared ranges. Steps and tokens are proportional at fixed batch size.
-- [ ] Treat target crossing as interval-censored. Report the preceding evaluation above target and the first observed evaluation at or below target as (previous, observed] in steps, tokens, estimated FLOPs and seconds. Flag runs already at target at step zero. Retain runs without an observed crossing as right-censored at their last evaluation. Report attainment counts alongside final loss and loss decrease per progress interval. Show how the effect of width changes with depth. Discuss shared optimizer settings and small sample size. Update both READMEs with results and links to plots.
+- [x] Evaluate each final model separately on the full validation stream in evaluation mode without gradients. Starting at index 0, use up to 256 input tokens and their one-token-shifted targets. Advance 256 positions and reset context between blocks. Keep EOS tokens and allow story boundaries within blocks. Score the final short block without padding. Sum token losses and divide by the number of scored targets. For the pinned split, 75,048 full blocks plus 19 final targets cover all 19,212,307 predictable tokens exactly once. Record this score and evaluation duration separately from training and scheduled validation.
+- [x] Compare paired seed results. Report all seed traces and mean with sample standard deviation. Plot loss against steps, tokens, FLOPs and seconds over shared ranges. Steps and tokens are proportional at fixed batch size.
+- [x] Treat target crossing as interval-censored. Report the preceding evaluation above target and the first observed evaluation at or below target as (previous, observed] in steps, tokens, estimated FLOPs and seconds. Flag runs already at target at step zero. Retain runs without an observed crossing as right-censored at their last evaluation. Report attainment counts alongside final loss and loss decrease per progress interval. Show how the effect of width changes with depth. Discuss shared optimizer settings and small sample size. Update both READMEs with results and links to plots.
 
-## 8. Projected training workload
+## 8. Training workload
 
 With B2 reused, 33 runs at 10,000 updates each give 330,000 updates and 2,703,360,000 training tokens. The frozen schedule yields 3,531 scheduled validation measurements and 462 preserved checkpoints.
 
